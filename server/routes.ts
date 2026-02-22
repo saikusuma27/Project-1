@@ -92,5 +92,56 @@ Return ONLY a JSON object matching this structure:
     }
   });
 
+  app.post(api.translations.processText.path, async (req, res) => {
+    try {
+      const input = api.translations.processText.input.parse(req.body);
+      const sourceText = input.text;
+
+      if (!sourceText || sourceText.trim() === "") {
+        return res.status(400).json({ message: "Text is required" });
+      }
+
+      const prompt = `You are a linguistic expert specializing in Indian tribal languages and English/Telugu translations. 
+The user has provided a text (text: "${sourceText}").
+Translate it into English and Telugu.
+
+Return ONLY a JSON object matching this structure:
+{
+  "englishTranslation": "string",
+  "teluguTranslation": "string"
+}`;
+
+      const completion = await openai.chat.completions.create({
+        model: "gpt-5.1",
+        messages: [{ role: "user", content: prompt }],
+        response_format: { type: "json_object" }
+      });
+      
+      const content = completion.choices[0]?.message?.content || "{}";
+      const result = JSON.parse(content);
+
+      const englishAudioBuffer = await textToSpeech(result.englishTranslation, "alloy", "mp3");
+      const teluguAudioBuffer = await textToSpeech(result.teluguTranslation, "echo", "mp3");
+
+      const record = await storage.createTranslation({
+        sourceText,
+        englishTranslation: result.englishTranslation,
+        teluguTranslation: result.teluguTranslation,
+        pronunciationScore: null,
+        pronunciationFeedback: null
+      });
+
+      res.status(200).json({
+        ...record,
+        englishAudio: englishAudioBuffer.toString("base64"),
+        teluguAudio: teluguAudioBuffer.toString("base64")
+      });
+
+    } catch (err) {
+      console.error("Error processing text:", err);
+      res.status(500).json({ message: "Failed to process text" });
+    }
+  });
+
   return httpServer;
 }

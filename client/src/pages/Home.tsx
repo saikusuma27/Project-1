@@ -1,17 +1,24 @@
 import React, { useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { Waves } from "lucide-react";
+import { Waves, Type, Mic } from "lucide-react";
 import { RecordButton } from "@/components/RecordButton";
 import { TranslationResult } from "@/components/TranslationResult";
 import { HistoryPanel } from "@/components/HistoryPanel";
-import { useProcessAudio } from "@/hooks/use-translations";
+import { useProcessAudio, useProcessText } from "@/hooks/use-translations";
 import { useToast } from "@/hooks/use-toast";
+import { Button } from "@/components/ui/button";
+import { Textarea } from "@/components/ui/textarea";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import type { ProcessAudioResponse } from "@shared/routes";
 
 export default function Home() {
-  const { mutate: processAudio, isPending } = useProcessAudio();
+  const { mutate: processAudio, isPending: isAudioPending } = useProcessAudio();
+  const { mutate: processText, isPending: isTextPending } = useProcessText();
   const { toast } = useToast();
   const [currentResult, setCurrentResult] = useState<ProcessAudioResponse | null>(null);
+  const [inputText, setInputText] = useState("");
+
+  const isPending = isAudioPending || isTextPending;
 
   const handleAudioReady = (base64Audio: string) => {
     processAudio(
@@ -27,6 +34,31 @@ export default function Home() {
         onError: (error) => {
           toast({
             title: "Processing Failed",
+            description: error.message,
+            variant: "destructive",
+          });
+        }
+      }
+    );
+  };
+
+  const handleTextSubmit = () => {
+    if (!inputText.trim()) return;
+    
+    processText(
+      { text: inputText },
+      {
+        onSuccess: (data) => {
+          setCurrentResult(data as ProcessAudioResponse);
+          setInputText("");
+          toast({
+            title: "Translation Complete",
+            description: "Your text has been translated successfully.",
+          });
+        },
+        onError: (error) => {
+          toast({
+            title: "Translation Failed",
             description: error.message,
             variant: "destructive",
           });
@@ -65,21 +97,52 @@ export default function Home() {
           {/* Active Area (Left) */}
           <div className="lg:col-span-8 flex flex-col min-h-[calc(100vh-10rem)]">
             
-            {/* Recording Section */}
-            <div className="flex-shrink-0 flex flex-col items-center justify-center py-12 px-4 glass-panel rounded-3xl mb-8 border-t-2 border-t-primary/20">
-              <div className="text-center mb-10 max-w-lg">
+            {/* Interaction Section */}
+            <div className="flex-shrink-0 flex flex-col items-center justify-center py-8 px-4 glass-panel rounded-3xl mb-8 border-t-2 border-t-primary/20">
+              <div className="text-center mb-6 max-w-lg">
                 <h2 className="font-display text-4xl font-extrabold mb-4 text-gradient">
-                  Speak Naturally
+                  Communicate
                 </h2>
                 <p className="text-muted-foreground text-lg leading-relaxed">
-                  Record your speech in your native language. We'll transcribe, translate, and help perfect your pronunciation in English and Telugu.
+                  Record your voice or type text to translate and hear it in English and Telugu.
                 </p>
               </div>
 
-              <RecordButton 
-                onAudioReady={handleAudioReady} 
-                isProcessing={isPending} 
-              />
+              <Tabs defaultValue="voice" className="w-full max-w-2xl">
+                <TabsList className="grid w-full grid-cols-2 mb-8 bg-background/50 backdrop-blur border border-border/40">
+                  <TabsTrigger value="voice" className="flex items-center gap-2">
+                    <Mic className="w-4 h-4" />
+                    Voice
+                  </TabsTrigger>
+                  <TabsTrigger value="text" className="flex items-center gap-2">
+                    <Type className="w-4 h-4" />
+                    Text
+                  </TabsTrigger>
+                </TabsList>
+                
+                <TabsContent value="voice" className="flex flex-col items-center justify-center py-4">
+                  <RecordButton 
+                    onAudioReady={handleAudioReady} 
+                    isProcessing={isAudioPending} 
+                  />
+                </TabsContent>
+                
+                <TabsContent value="text" className="flex flex-col gap-4">
+                  <Textarea
+                    placeholder="Type the tribal language or any text here..."
+                    className="min-h-[120px] bg-background/50 border-border/40 focus:border-primary/50 transition-colors"
+                    value={inputText}
+                    onChange={(e) => setInputText(e.target.value)}
+                  />
+                  <Button 
+                    onClick={handleTextSubmit} 
+                    disabled={isTextPending || !inputText.trim()}
+                    className="w-full h-12 text-lg font-semibold bg-gradient-to-r from-primary to-accent hover:opacity-90 transition-opacity"
+                  >
+                    {isTextPending ? "Translating..." : "Translate & Speak"}
+                  </Button>
+                </TabsContent>
+              </Tabs>
             </div>
 
             {/* Results Section */}
@@ -103,7 +166,7 @@ export default function Home() {
                     className="flex flex-col items-center justify-center h-48 text-muted-foreground/50 border-2 border-dashed border-border/50 rounded-3xl"
                   >
                     <Waves className="w-12 h-12 mb-4 opacity-20" />
-                    <p className="font-medium">Waiting for your voice...</p>
+                    <p className="font-medium">Waiting for your input...</p>
                   </motion.div>
                 ) : null}
               </AnimatePresence>

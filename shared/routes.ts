@@ -33,6 +33,24 @@ export const api = {
         500: errorSchemas.internal,
       },
     },
+    processText: {
+      method: 'POST' as const,
+      path: '/api/process-text' as const,
+      input: z.object({
+        text: z.string(),
+      }),
+      responses: {
+        200: z.object({
+          sourceText: z.string(),
+          englishTranslation: z.string(),
+          teluguTranslation: z.string(),
+          englishAudio: z.string(), // base64 encoded MP3
+          teluguAudio: z.string(), // base64 encoded MP3
+        }),
+        400: errorSchemas.validation,
+        500: errorSchemas.internal,
+      },
+    },
     list: {
       method: 'GET' as const,
       path: '/api/translations' as const,

@@ -13,34 +13,28 @@ export function useTranslationHistory() {
   });
 }
 
-export function useProcessAudio() {
+export function useProcessText() {
   const queryClient = useQueryClient();
   
   return useMutation({
-    mutationFn: async (data: ProcessAudioInput): Promise<ProcessAudioResponse> => {
-      // Validate input before sending
-      const validated = api.translations.processAudio.input.parse(data);
+    mutationFn: async (data: { text: string }): Promise<ProcessAudioResponse> => {
+      const validated = api.translations.processText.input.parse(data);
       
-      const res = await fetch(api.translations.processAudio.path, {
-        method: api.translations.processAudio.method,
+      const res = await fetch(api.translations.processText.path, {
+        method: api.translations.processText.method,
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(validated),
         credentials: "include",
       });
       
       if (!res.ok) {
-        if (res.status === 400) {
-          const error = await res.json();
-          throw new Error(error.message || "Validation failed");
-        }
-        throw new Error("Failed to process audio");
+        throw new Error("Failed to process text");
       }
       
       const responseData = await res.json();
-      return api.translations.processAudio.responses[200].parse(responseData);
+      return api.translations.processText.responses[200].parse(responseData);
     },
     onSuccess: () => {
-      // Invalidate history so the new translation shows up
       queryClient.invalidateQueries({ queryKey: [api.translations.list.path] });
     },
   });
