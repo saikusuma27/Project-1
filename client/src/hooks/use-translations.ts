@@ -1,5 +1,5 @@
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { api, type ProcessAudioInput, type ProcessAudioResponse, type TranslationResponse } from "@shared/routes";
+import { api, type ProcessAudioInput, type ProcessAudioResponse } from "@shared/routes";
 
 export function useTranslationHistory() {
   return useQuery({
@@ -7,8 +7,28 @@ export function useTranslationHistory() {
     queryFn: async () => {
       const res = await fetch(api.translations.list.path, { credentials: "include" });
       if (!res.ok) throw new Error("Failed to fetch translation history");
-      const data = await res.json();
-      return api.translations.list.responses[200].parse(data);
+      return res.json();
+    },
+  });
+}
+
+export function useProcessAudio() {
+  const queryClient = useQueryClient();
+  
+  return useMutation({
+    mutationFn: async (data: ProcessAudioInput): Promise<ProcessAudioResponse> => {
+      const res = await fetch(api.translations.processAudio.path, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(data),
+        credentials: "include",
+      });
+      
+      if (!res.ok) throw new Error("Failed to process audio");
+      return res.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: [api.translations.list.path] });
     },
   });
 }
@@ -18,21 +38,15 @@ export function useProcessText() {
   
   return useMutation({
     mutationFn: async (data: { text: string }): Promise<ProcessAudioResponse> => {
-      const validated = api.translations.processText.input.parse(data);
-      
-      const res = await fetch(api.translations.processText.path, {
-        method: api.translations.processText.method,
+      const res = await fetch("/api/process-text", {
+        method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(validated),
+        body: JSON.stringify(data),
         credentials: "include",
       });
       
-      if (!res.ok) {
-        throw new Error("Failed to process text");
-      }
-      
-      const responseData = await res.json();
-      return api.translations.processText.responses[200].parse(responseData);
+      if (!res.ok) throw new Error("Failed to process text");
+      return res.json();
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: [api.translations.list.path] });
