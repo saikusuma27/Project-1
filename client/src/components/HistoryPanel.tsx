@@ -2,6 +2,7 @@ import React from "react";
 import { Clock, Loader2, Sparkles } from "lucide-react";
 import { useTranslationHistory } from "@/hooks/use-translations";
 import { format } from "date-fns";
+import type { Translation } from "@shared/schema";
 
 export function HistoryPanel() {
   const { data: history, isLoading, error } = useTranslationHistory();
@@ -42,7 +43,7 @@ export function HistoryPanel() {
 
         {history && history.length > 0 && (
           <div className="space-y-3">
-            {history.map((item) => (
+            {history.map((item: Translation) => (
               <div 
                 key={item.id} 
                 className="group p-4 rounded-xl bg-secondary/20 border border-border/50 hover:bg-secondary/40 hover:border-primary/30 transition-all duration-300"
