@@ -1,4 +1,5 @@
 import express, { type Express, type Request, type Response } from "express";
+import { ObjectId } from "mongodb";
 import { chatStorage } from "../chat/storage";
 import { openai, speechToText, ensureCompatibleFormat } from "./client";
 
@@ -20,12 +21,17 @@ export function registerAudioRoutes(app: Express): void {
   // Get single conversation with messages
   app.get("/api/conversations/:id", async (req: Request, res: Response) => {
     try {
-      const id = parseInt(req.params.id);
-      const conversation = await chatStorage.getConversation(id);
+      const { id } = req.params;
+      
+      if (!ObjectId.isValid(id as string)) {
+        return res.status(400).json({ error: "Invalid conversation ID" });
+      }
+      
+      const conversation = await chatStorage.getConversation(id as string);
       if (!conversation) {
         return res.status(404).json({ error: "Conversation not found" });
       }
-      const messages = await chatStorage.getMessagesByConversation(id);
+      const messages = await chatStorage.getMessagesByConversation(id as string);
       res.json({ ...conversation, messages });
     } catch (error) {
       console.error("Error fetching conversation:", error);
@@ -48,8 +54,13 @@ export function registerAudioRoutes(app: Express): void {
   // Delete conversation
   app.delete("/api/conversations/:id", async (req: Request, res: Response) => {
     try {
-      const id = parseInt(req.params.id);
-      await chatStorage.deleteConversation(id);
+      const { id } = req.params;
+      
+      if (!ObjectId.isValid(id as string)) {
+        return res.status(400).json({ error: "Invalid conversation ID" });
+      }
+      
+      await chatStorage.deleteConversation(id as string);
       res.status(204).send();
     } catch (error) {
       console.error("Error deleting conversation:", error);
@@ -62,7 +73,12 @@ export function registerAudioRoutes(app: Express): void {
   // Uses gpt-4o-mini-transcribe for STT, gpt-audio for voice response
   app.post("/api/conversations/:id/messages", audioBodyParser, async (req: Request, res: Response) => {
     try {
-      const conversationId = parseInt(req.params.id);
+      const conversationId = req.params.id as string;
+      
+      if (!ObjectId.isValid(conversationId)) {
+        return res.status(400).json({ error: "Invalid conversation ID" });
+      }
+      
       const { audio, voice = "alloy" } = req.body;
 
       if (!audio) {
@@ -81,7 +97,7 @@ export function registerAudioRoutes(app: Express): void {
 
       // 4. Get conversation history
       const existingMessages = await chatStorage.getMessagesByConversation(conversationId);
-      const chatHistory = existingMessages.map((m) => ({
+      const chatHistory = existingMessages.map((m: any) => ({
         role: m.role as "user" | "assistant",
         content: m.content,
       }));

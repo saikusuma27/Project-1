@@ -1,34 +1,30 @@
-import { pgTable, serial, integer, text, timestamp } from "drizzle-orm/pg-core";
-import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod";
-import { sql } from "drizzle-orm";
 
-export const conversations = pgTable("conversations", {
-  id: serial("id").primaryKey(),
-  title: text("title").notNull(),
-  createdAt: timestamp("created_at").default(sql`CURRENT_TIMESTAMP`).notNull(),
+export const conversations = z.object({
+  _id: z.string().regex(/^[a-fA-F0-9]{24}$/, "Invalid ObjectId").optional(),
+  title: z.string(),
+  createdAt: z.date().default(() => new Date()),
 });
 
-export const messages = pgTable("messages", {
-  id: serial("id").primaryKey(),
-  conversationId: integer("conversation_id").notNull().references(() => conversations.id, { onDelete: "cascade" }),
-  role: text("role").notNull(),
-  content: text("content").notNull(),
-  createdAt: timestamp("created_at").default(sql`CURRENT_TIMESTAMP`).notNull(),
+export const messages = z.object({
+  _id: z.string().regex(/^[a-fA-F0-9]{24}$/, "Invalid ObjectId").optional(),
+  conversationId: z.string(),
+  role: z.string(),
+  content: z.string(),
+  createdAt: z.date().default(() => new Date()),
 });
 
-export const insertConversationSchema = createInsertSchema(conversations).omit({
-  id: true,
+export const insertConversationSchema = conversations.omit({
+  _id: true,
   createdAt: true,
 });
 
-export const insertMessageSchema = createInsertSchema(messages).omit({
-  id: true,
+export const insertMessageSchema = messages.omit({
+  _id: true,
   createdAt: true,
 });
 
-export type Conversation = typeof conversations.$inferSelect;
+export type Conversation = z.infer<typeof conversations>;
 export type InsertConversation = z.infer<typeof insertConversationSchema>;
-export type Message = typeof messages.$inferSelect;
+export type Message = z.infer<typeof messages>;
 export type InsertMessage = z.infer<typeof insertMessageSchema>;
-

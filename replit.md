@@ -38,15 +38,14 @@ Preferred communication style: Simple, everyday language.
 - **Audio Format Handling**: Server-side detection and conversion of audio formats (WebM, WAV, MP3, MP4, OGG) using ffmpeg
 
 ### Shared Layer (`shared/`)
-- **Schema** (`shared/schema.ts`): Drizzle ORM table definitions and Zod validation schemas
+- **Schema** (`shared/schema.ts`): MongoDB-compatible Zod validation schemas
 - **Routes** (`shared/routes.ts`): API contract definitions with Zod schemas for type-safe request/response handling
 - **Models** (`shared/models/chat.ts`): Additional schema for conversations and messages (chat functionality)
 
 ### Database
-- **ORM**: Drizzle ORM with PostgreSQL dialect
-- **Database**: PostgreSQL (connection via `DATABASE_URL` environment variable)
-- **Schema Push**: Use `npm run db:push` (runs `drizzle-kit push`) to sync schema to database
-- **Tables**:
+- **Driver**: MongoDB Node.js native driver
+- **Database**: MongoDB (connection via `DATABASE_URL` environment variable)
+- **Collections**:
   - `translations` — stores source text, English/Telugu translations, pronunciation score/feedback, timestamp
   - `conversations` and `messages` — for chat/conversation history (used by Replit integrations)
 
@@ -68,23 +67,22 @@ Preferred communication style: Simple, everyday language.
 ## External Dependencies
 
 ### Required Environment Variables
-- `DATABASE_URL` — PostgreSQL connection string (required, app crashes without it)
+- `DATABASE_URL` — MongoDB connection string (required, app crashes without it)
 - `AI_INTEGRATIONS_OPENAI_API_KEY` — OpenAI API key for STT, TTS, and LLM features
 - `AI_INTEGRATIONS_OPENAI_BASE_URL` — Base URL for OpenAI API (Replit AI proxy)
 
 ### Third-Party Services
 - **OpenAI API** (via Replit AI Integrations): Powers speech-to-text (Whisper), text-to-speech, LLM translation and pronunciation evaluation, and image generation
-- **PostgreSQL**: Primary data store for translations and chat history
+- **MongoDB**: Primary data store for translations and chat history
 - **ffmpeg**: Required on the system for audio format conversion (WebM/MP4 → WAV)
 
 ### Key NPM Packages
-- `drizzle-orm` + `drizzle-kit` + `drizzle-zod`: Database ORM, migrations, and schema-to-Zod conversion
+- `mongodb`: MongoDB native Node.js driver
 - `openai`: OpenAI SDK for AI features
 - `express`: HTTP server framework
 - `@tanstack/react-query`: Client-side data fetching and caching
 - `framer-motion`: Animation library for UI transitions
 - `wouter`: Lightweight client-side router
 - `zod`: Schema validation throughout the stack
-- `connect-pg-simple`: PostgreSQL session store (available but sessions not prominently used)
 - `lucide-react`: Icon library
 - shadcn/ui ecosystem: Radix UI primitives, `class-variance-authority`, `clsx`, `tailwind-merge`

@@ -1,8 +1,9 @@
 import React from "react";
-import { Clock, Loader2, Sparkles } from "lucide-react";
+import { Clock, Loader2, Sparkles, Volume2 } from "lucide-react";
 import { useTranslationHistory } from "@/hooks/use-translations";
 import { format } from "date-fns";
 import type { Translation } from "@shared/schema";
+import { AudioPlayerButton } from "./AudioPlayerButton";
 
 export function HistoryPanel() {
   const { data: history, isLoading, error } = useTranslationHistory();
@@ -43,9 +44,9 @@ export function HistoryPanel() {
 
         {history && history.length > 0 && (
           <div className="space-y-3">
-            {history.map((item: Translation) => (
+            {history.map((item: Translation, index: number) => (
               <div 
-                key={item.id} 
+                key={item._id || index} 
                 className="group p-4 rounded-xl bg-secondary/20 border border-border/50 hover:bg-secondary/40 hover:border-primary/30 transition-all duration-300"
               >
                 <div className="flex justify-between items-start mb-2">
@@ -70,6 +71,22 @@ export function HistoryPanel() {
                     <span className="text-xs text-muted-foreground font-normal mr-2">TE:</span>
                     {item.teluguTranslation}
                   </p>
+                </div>
+                <div className="flex gap-2 mt-3">
+                  {item.englishAudio && (
+                    <AudioPlayerButton 
+                      base64Audio={item.englishAudio} 
+                      label="EN" 
+                      className="text-xs px-3 py-1"
+                    />
+                  )}
+                  {item.teluguAudio && (
+                    <AudioPlayerButton 
+                      base64Audio={item.teluguAudio} 
+                      label="TE" 
+                      className="text-xs px-3 py-1"
+                    />
+                  )}
                 </div>
               </div>
             ))}

@@ -1,0 +1,15 @@
+# Offline Mode Python Dependencies
+# Install with: pip install -r requirements-offline.txt
+
+# Speech Recognition
+vosk>=0.3.45
+numpy>=1.21.0
+soundfile>=0.11.0
+
+# Translation
+argos-translate>=2.1.1
+
+# Text-to-Speech
+pyttsx3>=2.90
+
+# Additional utilities

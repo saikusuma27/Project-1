@@ -1,43 +1,90 @@
 import { db } from "../../db";
-import { conversations, messages } from "@shared/schema";
-import { eq, desc } from "drizzle-orm";
+import { conversations, messages } from "@shared/models/chat";
+import { ObjectId } from "mongodb";
 
 export interface IChatStorage {
-  getConversation(id: number): Promise<typeof conversations.$inferSelect | undefined>;
-  getAllConversations(): Promise<(typeof conversations.$inferSelect)[]>;
-  createConversation(title: string): Promise<typeof conversations.$inferSelect>;
-  deleteConversation(id: number): Promise<void>;
-  getMessagesByConversation(conversationId: number): Promise<(typeof messages.$inferSelect)[]>;
-  createMessage(conversationId: number, role: string, content: string): Promise<typeof messages.$inferSelect>;
+  getConversation(id: string): Promise<any | undefined>;
+  getAllConversations(): Promise<any[]>;
+  createConversation(title: string): Promise<any>;
+  deleteConversation(id: string): Promise<void>;
+  getMessagesByConversation(conversationId: string): Promise<any[]>;
+  createMessage(conversationId: string, role: string, content: string): Promise<any>;
 }
 
 export const chatStorage: IChatStorage = {
-  async getConversation(id: number) {
-    const [conversation] = await db.select().from(conversations).where(eq(conversations.id, id));
-    return conversation;
+  async getConversation(id: string) {
+    if (!ObjectId.isValid(id)) {
+      throw new Error("Invalid conversation ID");
+    }
+    const conversationsCollection = db.collection("conversations");
+    const objectId = new ObjectId(id);
+    const conversation = await conversationsCollection.findOne({ _id: objectId });
+    return conversation ? { ...conversation, _id: conversation._id.toString() } : undefined;
   },
 
   async getAllConversations() {
-    return db.select().from(conversations).orderBy(desc(conversations.createdAt));
+    const conversationsCollection = db.collection("conversations");
+    const results = await conversationsCollection
+      .find({})
+      .sort({ createdAt: -1 })
+      .toArray();
+    return results.map((doc: any) => ({
+      ...doc,
+      _id: doc._id.toString(),
+    }));
   },
 
   async createConversation(title: string) {
-    const [conversation] = await db.insert(conversations).values({ title }).returning();
-    return conversation;
+    const conversationsCollection = db.collection("conversations");
+    const doc = {
+      title,
+      createdAt: new Date(),
+    };
+    const result = await conversationsCollection.insertOne(doc);
+    return {
+      _id: result.insertedId.toString(),
+      ...doc,
+    };
   },
 
-  async deleteConversation(id: number) {
-    await db.delete(messages).where(eq(messages.conversationId, id));
-    await db.delete(conversations).where(eq(conversations.id, id));
+  async deleteConversation(id: string) {
+    if (!ObjectId.isValid(id)) {
+      throw new Error("Invalid conversation ID");
+    }
+    const conversationsCollection = db.collection("conversations");
+    const messagesCollection = db.collection("messages");
+    const objectId = new ObjectId(id);
+    
+    // Delete all messages in the conversation
+    await messagesCollection.deleteMany({ conversationId: id });
+    // Delete the conversation
+    await conversationsCollection.deleteOne({ _id: objectId });
   },
 
-  async getMessagesByConversation(conversationId: number) {
-    return db.select().from(messages).where(eq(messages.conversationId, conversationId)).orderBy(messages.createdAt);
+  async getMessagesByConversation(conversationId: string) {
+    const messagesCollection = db.collection("messages");
+    const results = await messagesCollection
+      .find({ conversationId })
+      .sort({ createdAt: 1 })
+      .toArray();
+    return results.map((doc: any) => ({
+      ...doc,
+      _id: doc._id.toString(),
+    }));
   },
 
-  async createMessage(conversationId: number, role: string, content: string) {
-    const [message] = await db.insert(messages).values({ conversationId, role, content }).returning();
-    return message;
+  async createMessage(conversationId: string, role: string, content: string) {
+    const messagesCollection = db.collection("messages");
+    const doc = {
+      conversationId,
+      role,
+      content,
+      createdAt: new Date(),
+    };
+    const result = await messagesCollection.insertOne(doc);
+    return {
+      _id: result.insertedId.toString(),
+      ...doc,
+    };
   },
 };
-

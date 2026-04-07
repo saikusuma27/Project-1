@@ -1,5 +1,6 @@
 import type { Express, Request, Response } from "express";
 import OpenAI from "openai";
+import { ObjectId } from "mongodb";
 import { chatStorage } from "./storage";
 
 const openai = new OpenAI({
@@ -22,12 +23,17 @@ export function registerChatRoutes(app: Express): void {
   // Get single conversation with messages
   app.get("/api/conversations/:id", async (req: Request, res: Response) => {
     try {
-      const id = parseInt(req.params.id);
-      const conversation = await chatStorage.getConversation(id);
+      const { id } = req.params;
+      
+      if (!ObjectId.isValid(id as string)) {
+        return res.status(400).json({ error: "Invalid conversation ID" });
+      }
+      
+      const conversation = await chatStorage.getConversation(id as string);
       if (!conversation) {
         return res.status(404).json({ error: "Conversation not found" });
       }
-      const messages = await chatStorage.getMessagesByConversation(id);
+      const messages = await chatStorage.getMessagesByConversation(id as string);
       res.json({ ...conversation, messages });
     } catch (error) {
       console.error("Error fetching conversation:", error);
@@ -50,8 +56,13 @@ export function registerChatRoutes(app: Express): void {
   // Delete conversation
   app.delete("/api/conversations/:id", async (req: Request, res: Response) => {
     try {
-      const id = parseInt(req.params.id);
-      await chatStorage.deleteConversation(id);
+      const { id } = req.params;
+      
+      if (!ObjectId.isValid(id as string)) {
+        return res.status(400).json({ error: "Invalid conversation ID" });
+      }
+      
+      await chatStorage.deleteConversation(id as string);
       res.status(204).send();
     } catch (error) {
       console.error("Error deleting conversation:", error);
@@ -62,7 +73,12 @@ export function registerChatRoutes(app: Express): void {
   // Send message and get AI response (streaming)
   app.post("/api/conversations/:id/messages", async (req: Request, res: Response) => {
     try {
-      const conversationId = parseInt(req.params.id);
+      const conversationId = req.params.id as string;
+      
+      if (!ObjectId.isValid(conversationId)) {
+        return res.status(400).json({ error: "Invalid conversation ID" });
+      }
+      
       const { content } = req.body;
 
       // Save user message
@@ -70,7 +86,7 @@ export function registerChatRoutes(app: Express): void {
 
       // Get conversation history for context
       const messages = await chatStorage.getMessagesByConversation(conversationId);
-      const chatMessages = messages.map((m) => ({
+      const chatMessages = messages.map((m: any) => ({
         role: m.role as "user" | "assistant",
         content: m.content,
       }));
@@ -115,4 +131,3 @@ export function registerChatRoutes(app: Express): void {
     }
   });
 }
-
