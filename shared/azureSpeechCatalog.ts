@@ -13,7 +13,7 @@ const localePairs = [
   ["ar-KW", "Arabic (Kuwait)"], ["ar-LB", "Arabic (Lebanon)"], ["ar-LY", "Arabic (Libya)"], ["ar-MA", "Arabic (Morocco)"], ["ar-OM", "Arabic (Oman)"],
   ["ar-PS", "Arabic (Palestinian Authority)"], ["ar-QA", "Arabic (Qatar)"], ["ar-SA", "Arabic (Saudi Arabia)"], ["ar-SY", "Arabic (Syria)"],
   ["ar-TN", "Arabic (Tunisia)"], ["ar-YE", "Arabic (Yemen)"], ["as-IN", "Assamese (India)"], ["az-AZ", "Azerbaijani (Latin, Azerbaijan)"],
-  ["bg-BG", "Bulgarian (Bulgaria)"], ["bn-IN", "Bengali (India)"], ["bs-BA", "Bosnian (Bosnia and Herzegovina)"], ["ca-ES", "Catalan"],
+  ["bg-BG", "Bulgarian (Bulgaria)"], ["bn-IN", "Bengali (India)"], ["brx-IN", "Bodo (India)"], ["bs-BA", "Bosnian (Bosnia and Herzegovina)"], ["ca-ES", "Catalan"],
   ["cs-CZ", "Czech (Czechia)"], ["cy-GB", "Welsh (United Kingdom)"], ["da-DK", "Danish (Denmark)"], ["de-AT", "German (Austria)"],
   ["de-CH", "German (Switzerland)"], ["de-DE", "German (Germany)"], ["el-GR", "Greek (Greece)"], ["en-AU", "English (Australia)"],
   ["en-CA", "English (Canada)"], ["en-GB", "English (United Kingdom)"], ["en-GH", "English (Ghana)"], ["en-HK", "English (Hong Kong SAR)"],
@@ -26,18 +26,18 @@ const localePairs = [
   ["es-PA", "Spanish (Panama)"], ["es-PE", "Spanish (Peru)"], ["es-PR", "Spanish (Puerto Rico)"], ["es-PY", "Spanish (Paraguay)"],
   ["es-SV", "Spanish (El Salvador)"], ["es-US", "Spanish (United States)"], ["es-UY", "Spanish (Uruguay)"], ["es-VE", "Spanish (Venezuela)"],
   ["et-EE", "Estonian (Estonia)"], ["eu-ES", "Basque"], ["fa-IR", "Persian (Iran)"], ["fi-FI", "Finnish (Finland)"],
-  ["fil-PH", "Filipino (Philippines)"], ["fr-BE", "French (Belgium)"], ["fr-CA", "French (Canada)"], ["fr-CH", "French (Switzerland)"],
-  ["fr-FR", "French (France)"], ["ga-IE", "Irish (Ireland)"], ["gl-ES", "Galician"], ["gu-IN", "Gujarati (India)"],
+  ["doi-IN", "Dogri (India)"], ["fil-PH", "Filipino (Philippines)"], ["fr-BE", "French (Belgium)"], ["fr-CA", "French (Canada)"], ["fr-CH", "French (Switzerland)"],
+  ["fr-FR", "French (France)"], ["ga-IE", "Irish (Ireland)"], ["gl-ES", "Galician"], ["gom-IN", "Konkani (India)"], ["gu-IN", "Gujarati (India)"],
   ["he-IL", "Hebrew (Israel)"], ["hi-IN", "Hindi (India)"], ["hr-HR", "Croatian (Croatia)"], ["hu-HU", "Hungarian (Hungary)"],
   ["hy-AM", "Armenian (Armenia)"], ["id-ID", "Indonesian (Indonesia)"], ["is-IS", "Icelandic (Iceland)"], ["it-CH", "Italian (Switzerland)"],
   ["it-IT", "Italian (Italy)"], ["ja-JP", "Japanese (Japan)"], ["jv-ID", "Javanese (Latin, Indonesia)"], ["ka-GE", "Georgian (Georgia)"],
-  ["kk-KZ", "Kazakh (Kazakhstan)"], ["km-KH", "Khmer (Cambodia)"], ["kn-IN", "Kannada (India)"], ["ko-KR", "Korean (Korea)"],
-  ["lo-LA", "Lao (Laos)"], ["lt-LT", "Lithuanian (Lithuania)"], ["lv-LV", "Latvian (Latvia)"], ["mk-MK", "Macedonian (North Macedonia)"],
-  ["ml-IN", "Malayalam (India)"], ["mn-MN", "Mongolian (Mongolia)"], ["mr-IN", "Marathi (India)"], ["ms-MY", "Malay (Malaysia)"],
+  ["kk-KZ", "Kazakh (Kazakhstan)"], ["km-KH", "Khmer (Cambodia)"], ["kn-IN", "Kannada (India)"], ["ko-KR", "Korean (Korea)"], ["ks-IN", "Kashmiri (India)"],
+  ["lo-LA", "Lao (Laos)"], ["lt-LT", "Lithuanian (Lithuania)"], ["lv-LV", "Latvian (Latvia)"], ["mai-IN", "Maithili (India)"], ["mk-MK", "Macedonian (North Macedonia)"],
+  ["ml-IN", "Malayalam (India)"], ["mni-IN", "Manipuri / Meitei (India)"], ["mn-MN", "Mongolian (Mongolia)"], ["mr-IN", "Marathi (India)"], ["ms-MY", "Malay (Malaysia)"],
   ["mt-MT", "Maltese (Malta)"], ["my-MM", "Burmese (Myanmar)"], ["nb-NO", "Norwegian Bokmal (Norway)"], ["ne-NP", "Nepali (Nepal)"],
   ["nl-BE", "Dutch (Belgium)"], ["nl-NL", "Dutch (Netherlands)"], ["or-IN", "Odia (India)"], ["pa-IN", "Punjabi (India)"],
   ["pl-PL", "Polish (Poland)"], ["ps-AF", "Pashto (Afghanistan)"], ["pt-BR", "Portuguese (Brazil)"], ["pt-PT", "Portuguese (Portugal)"],
-  ["ro-RO", "Romanian (Romania)"], ["ru-RU", "Russian (Russia)"], ["si-LK", "Sinhala (Sri Lanka)"], ["sk-SK", "Slovak (Slovakia)"],
+  ["ro-RO", "Romanian (Romania)"], ["ru-RU", "Russian (Russia)"], ["sat-IN", "Santali (India)"], ["sd-IN", "Sindhi (India)"], ["si-LK", "Sinhala (Sri Lanka)"], ["sk-SK", "Slovak (Slovakia)"],
   ["sl-SI", "Slovenian (Slovenia)"], ["so-SO", "Somali (Somalia)"], ["sq-AL", "Albanian (Albania)"], ["sr-RS", "Serbian (Cyrillic, Serbia)"],
   ["sv-SE", "Swedish (Sweden)"], ["sw-KE", "Kiswahili (Kenya)"], ["sw-TZ", "Kiswahili (Tanzania)"], ["ta-IN", "Tamil (India)"],
   ["te-IN", "Telugu (India)"], ["th-TH", "Thai (Thailand)"], ["tr-TR", "Turkish (Turkiye)"], ["uk-UA", "Ukrainian (Ukraine)"],
@@ -72,8 +72,10 @@ export const azureSpeechLocales: AzureLocale[] = localePairs.map(([code, languag
 
 export const azureSpeechLocaleCodes = azureSpeechLocales.map((item) => item.code);
 
+const localeMap = new Map(azureSpeechLocales.map((item) => [item.code, item]));
+
 export function findAzureLocale(code: string) {
-  return azureSpeechLocales.find((item) => item.code === code);
+  return localeMap.get(code);
 }
 
 export function baseLanguageFromLocale(locale: string) {

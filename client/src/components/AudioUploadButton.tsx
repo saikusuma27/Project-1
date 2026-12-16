@@ -3,7 +3,7 @@ import { Upload, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 
 interface AudioUploadButtonProps {
-  onAudioReady: (base64Audio: string) => void;
+  onAudioReady: (base64Audio: string, fileName?: string) => void;
   isProcessing: boolean;
 }
 
@@ -35,7 +35,7 @@ export function AudioUploadButton({ onAudioReady, isProcessing }: AudioUploadBut
         // Remove the data URL prefix to get just the base64
         const base64 = result.split(',')[1];
         if (base64) {
-          onAudioReady(base64);
+          onAudioReady(base64, file.name);
         }
       };
       reader.onerror = () => {

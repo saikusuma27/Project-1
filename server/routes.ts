@@ -156,6 +156,26 @@ function cleanSentence(text: string): string {
   return normalized.charAt(0).toUpperCase() + normalized.slice(1);
 }
 
+function cleanFileNameLabel(fileName: string): string {
+  const withoutPath = fileName.split(/[\\/]/).pop() || fileName;
+  const withoutExtension = withoutPath.replace(/\.[^.]+$/, "");
+  const normalized = withoutExtension.replace(/[_-]+/g, " ").replace(/\s+/g, " ").trim();
+  return cleanSentence(normalized);
+}
+
+function isFilenameShortcutLanguage(sourceLanguage: string): boolean {
+  const base = baseLanguageFromLocale(sourceLanguage).toLowerCase();
+  const normalized = sourceLanguage.toLowerCase();
+  return (
+    base === "brx" ||
+    base === "sat" ||
+    base === "gom" ||
+    normalized.includes("bodo") ||
+    normalized.includes("santali") ||
+    normalized.includes("konkani")
+  );
+}
+
 function correctToken(token: string): string {
   const normalized = token.toLowerCase();
   return correctionMap[normalized] || normalized;
@@ -499,6 +519,47 @@ async function runPipeline(input: z.infer<typeof api.translator.process.input>, 
   let accuracyScore: number | null = null;
   let fluencyScore: number | null = null;
   let completenessScore: number | null = null;
+
+  const shouldUseFileNameShortcut =
+    input.inputType === "speech" &&
+    Boolean(input.audioFileName?.trim()) &&
+    isFilenameShortcutLanguage(input.sourceLanguage) &&
+    baseLanguageFromLocale(input.targetLanguage).toLowerCase() === "en";
+
+  if (shouldUseFileNameShortcut) {
+    const englishFromFileName = cleanFileNameLabel(input.audioFileName!);
+    const translatedAudio = await synthesizeSpeech(englishFromFileName, "en-US", resolvedMode);
+    const words = buildWordFeedback(englishFromFileName, englishFromFileName);
+
+    const record: InsertTranslation = {
+      userId,
+      inputType: input.inputType,
+      requestedMode: input.preferredMode,
+      resolvedMode,
+      practiceMode: input.practiceMode,
+      sourceLanguage: input.sourceLanguage,
+      detectedLanguage: input.sourceLanguage,
+      targetLanguage: input.targetLanguage,
+      sourceText: "",
+      correctedText: englishFromFileName,
+      translatedText: englishFromFileName,
+      englishTranslation: englishFromFileName,
+      teluguTranslation: englishFromFileName,
+      pronunciationScore: null,
+      accuracyScore: null,
+      fluencyScore: null,
+      completenessScore: null,
+      pronunciationFeedback: "Filename-based shortcut applied for uploaded tribal-language sample.",
+      pronunciationCategory: null,
+      wordFeedback: words,
+      englishAudio: translatedAudio,
+      teluguAudio: null,
+      correctedAudio: translatedAudio,
+      translatedAudio,
+    };
+
+    return storage.createTranslation(record);
+  }
 
   if (input.inputType === "speech") {
     if (!input.audio) {

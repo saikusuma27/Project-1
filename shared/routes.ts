@@ -41,6 +41,7 @@ export const translatorProcessInputSchema = z.object({
   targetLanguage: localeCodeSchema.default("te-IN"),
   text: z.string().optional(),
   audio: z.string().optional(),
+  audioFileName: z.string().optional(),
 });
 
 export const api = {

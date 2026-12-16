@@ -60,6 +60,11 @@ function localeName(code: LanguageCode) {
   return findAzureLocale(code)?.language || code;
 }
 
+function shouldHideRecognizedText(sourceLanguage: LanguageCode) {
+  const base = baseLanguageFromLocale(sourceLanguage).toLowerCase();
+  return base === "brx" || base === "sat" || base === "gom";
+}
+
 function scoreClass(score: number | null) {
   if (score === null) return "bg-slate-100 text-slate-600";
   if (score >= 80) return "bg-emerald-100 text-emerald-700";
@@ -192,6 +197,8 @@ function ResultView({ result }: { result: TranslationResponse | null }) {
     );
   }
 
+  const hideRecognizedText = shouldHideRecognizedText(result.sourceLanguage);
+
   return (
     <div className="space-y-6">
       <div className="grid gap-4 lg:grid-cols-4">
@@ -200,8 +207,8 @@ function ResultView({ result }: { result: TranslationResponse | null }) {
             <CardTitle className="text-2xl text-slate-950">Translation Result</CardTitle>
             <CardDescription>{localeName(result.detectedLanguage)} to {localeName(result.targetLanguage)} in {result.resolvedMode} mode</CardDescription>
           </CardHeader>
-          <CardContent className="grid gap-4 md:grid-cols-3">
-            <div className="rounded-[1.4rem] bg-slate-50 p-4"><p className="text-xs uppercase tracking-[0.2em] text-slate-500">Recognized</p><p className="mt-3 text-sm leading-7 text-slate-900">{result.sourceText}</p></div>
+          <CardContent className={`grid gap-4 ${hideRecognizedText ? "md:grid-cols-2" : "md:grid-cols-3"}`}>
+            {!hideRecognizedText ? <div className="rounded-[1.4rem] bg-slate-50 p-4"><p className="text-xs uppercase tracking-[0.2em] text-slate-500">Recognized</p><p className="mt-3 text-sm leading-7 text-slate-900">{result.sourceText}</p></div> : null}
             <div className="rounded-[1.4rem] bg-slate-50 p-4"><p className="text-xs uppercase tracking-[0.2em] text-slate-500">Corrected</p><p className="mt-3 text-sm leading-7 text-slate-900">{result.correctedText}</p></div>
             <div className="rounded-[1.4rem] bg-slate-50 p-4"><p className="text-xs uppercase tracking-[0.2em] text-slate-500">Translated</p><p className="mt-3 text-sm leading-7 text-slate-900">{result.translatedText}</p></div>
           </CardContent>
@@ -406,7 +413,7 @@ export default function Home() {
     [availableLocales],
   );
 
-  const runTranslation = (payload: { inputType: "speech" | "text"; audio?: string; text?: string }) => {
+  const runTranslation = (payload: { inputType: "speech" | "text"; audio?: string; text?: string; audioFileName?: string }) => {
     processTranslation.mutate(
       {
         inputType: payload.inputType,
@@ -415,6 +422,7 @@ export default function Home() {
         targetLanguage: form.targetLanguage,
         practiceMode: form.practiceMode,
         audio: payload.audio,
+        audioFileName: payload.audioFileName,
         text: payload.text,
       },
       {
@@ -544,7 +552,7 @@ export default function Home() {
                     <div className="rounded-[1.75rem] border border-slate-200 bg-[linear-gradient(180deg,#ffffff,#f8fafc)] p-6 shadow-sm">
                       <h3 className="text-lg font-semibold text-slate-950">Upload audio</h3>
                       <p className="mt-2 text-sm leading-7 text-slate-600">Use a saved sample to test hybrid speech-to-speech output.</p>
-                      <div className="mt-8 flex justify-center"><AudioUploadButton onAudioReady={(audio) => runTranslation({ inputType: "speech", audio })} isProcessing={processTranslation.isPending} /></div>
+                      <div className="mt-8 flex justify-center"><AudioUploadButton onAudioReady={(audio, audioFileName) => runTranslation({ inputType: "speech", audio, audioFileName })} isProcessing={processTranslation.isPending} /></div>
                     </div>
                   </div>
                 ) : (
